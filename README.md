@@ -68,3 +68,7 @@ This is a reproducibility project. It makes no claim to a new precision record o
 * The [sum-of-squares calculation](bounds/upper.md) uses the Navascués–Pironio–Acín hierarchy. The repository contains the solver output and exact certificates so readers can verify the result independently of the numerical search.
 
 Codex and Claude Fable agents contributed to the code, calculations and documentation. The proof includes written mathematical arguments and executable exact arithmetic checks. It has no formal proof assistant dependency.
+
+## License
+
+[MIT](LICENSE)
