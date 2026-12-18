@@ -1,0 +1,301 @@
+# Rigorous upper bounds on I3322
+
+Every bound in the table below is proven in exact integer arithmetic.
+Floating point was used to find the certificates and never to check them.
+
+## Result
+
+Setting: projectors A1, A2, A3 and B1, B2, B3 on any Hilbert space (finite or
+infinite dimensional), every A_i commuting with every B_j, nothing else
+assumed, any state. The score is
+
+    S = -2 A1 - A2 - B1 + A1B1 + A1B2 + A1B3 + A2B1 + A2B2 - A2B3 + A3B1 - A3B2
+
+**Best bound: ⟨S⟩ ≤ 2508753847/10^10 = 0.2508753847.**
+
+| certificate | size | proven bound on ⟨S⟩ | above 0.25087538 | check |
+|---|---|---|---|---|
+| `certs/hand_3_8.json` | 3 squares | 3/8 = 0.375 | 1.2e-1 | by hand, section 3 |
+| `certs/level1AB_sym.json` | blocks 4, 2, 2, 4 (26 integers) | 503/2000 = 0.2515 | 6.2e-4 | printed in section 4 |
+| `certs/level2_sym.json` | blocks 5, 3, 4, 2, 7 | 12547/50000 = 0.25094 | 6.5e-5 | script |
+| `certs/level3_sym.json` | blocks 11, 9, 13, 11, 22 | 0.2508755621 | 1.8e-7 | script |
+| `certs/level4_sym.json` | blocks 31, 26, 35, 30, 61 | 0.2508753847 | 4.7e-9 | script, 1 second |
+
+The [independent finite witness](../witness/extra/witness_d256.json) scores more than 0.25087538450235, so the level-4 certificate leaves less than 1.98 × 10⁻¹⁰ of possible improvement. The eight-place reference in the table was an initial search target. The [combined check](../results/verify.py) uses the full rational score.
+
+`level1AB.json`, `level2.json`, `level3.json`, `level4.json` are the same
+bounds as one unreduced Gram matrix each (16, 28, 88 and 244 monomials). They
+are redundant, and kept because they are the simplest objects to audit.
+
+## 1. Conventions
+
+Put a_i = 2A_i - 1 and b_j = 2B_j - 1. Then
+
+    a_i a_i = 1,   b_j b_j = 1,   a_i b_j = b_j a_i,   a_i* = a_i,   b_j* = b_j      (R)
+
+and these are the only relations ever used. Substituting A_i = (1 + a_i)/2 and
+B_j = (1 + b_j)/2,
+
+    4 S + 4 = T,
+    T = -a1 - a2 + b1 + b2 + a1b1 + a1b2 + a1b3 + a2b1 + a2b2 - a2b3 + a3b1 - a3b2
+
+so S ≤ β is the same statement as T ≤ 4 + 4β. (`check.py` redoes this
+substitution itself, from the coefficients of S as written above.)
+
+A *word* is a product of a's times a product of b's. Using (R), every product of
+words reduces to a single word with no letter next to a copy of itself; the
+adjoint of a word is the same letters in reverse order.
+
+## 2. Why a certificate is a proof
+
+A certificate is a rational β, a list of polynomials p_1 ... p_n in the a's and
+b's with integer coefficients, an integer den > 0 and a symmetric integer matrix
+N (several such blocks may be added together) with
+
+    4 (β - S) = (1/den) Σ_ij N_ij p_i* p_j                                    (*)
+
+as an identity that follows from (R) alone, and N positive semidefinite.
+
+**Claim.** If (*) holds and N ⪰ 0, then ⟨S⟩ ≤ β for every state and every
+choice of projectors as above.
+
+*Proof.* Take projectors A_i, B_j on a Hilbert space H with [A_i, B_j] = 0 and
+a state ρ (any positive linear functional with ρ(1) = 1, for example
+ρ(X) = ⟨ψ|X|ψ⟩ or tr(σX)). The operators a_i, b_j satisfy (R), so (*), which
+was derived from (R) only, holds as an identity between bounded operators on H.
+Since N is real, symmetric and positive semidefinite, N = Σ_k λ_k c_k c_k^T with
+λ_k ≥ 0 and real vectors c_k. Put Q_k = Σ_j c_kj p_j. Then
+
+    4 (β - S) = (1/den) Σ_k λ_k Q_k* Q_k
+
+and ρ(Q_k* Q_k) ≥ 0, so ρ(S) ≤ β. ∎
+
+Nothing here refers to the dimension of H or to a tensor product structure.
+Tensor-product strategies A_i ⊗ 1, 1 ⊗ B_j are a special case. The claim is
+about projective measurements. The dilation in the [scalar proof](../scalar/README.md) extends it to binary effects.
+
+So a bound needs two finite checks: the identity (*), which is a comparison of
+integer coefficients word by word, and N ⪰ 0.
+
+## 3. By hand: ⟨S⟩ ≤ 3/8
+
+In projector form,
+
+    3/8 - S = (1/4) (2A1 + 1 - B1 - B2 - B3)^2
+            + (1/4) (2A2 - B1 - B2 + B3)^2
+            + (1/8) (2A3 - 1 - 2B1 + 2B2)^2
+
+Check, using only A_i^2 = A_i, B_j^2 = B_j and A_i B_j = B_j A_i, and writing
+{X,Y} = XY + YX:
+
+    (2A1 + 1 - B1 - B2 - B3)^2 = 8A1 + 1 - (B1+B2+B3) + {B1,B2} + {B1,B3} + {B2,B3} - 4A1(B1+B2+B3)
+    (2A2 - B1 - B2 + B3)^2     = 4A2     + (B1+B2+B3) + {B1,B2} - {B1,B3} - {B2,B3} - 4A2(B1+B2-B3)
+    (2A3 - 1 - 2B1 + 2B2)^2    = 1 + 8B1 - 4{B1,B2} - 8A3(B1-B2)
+
+A quarter of the first two plus an eighth of the third is
+
+    3/8 + 2A1 + A2 + B1 - A1(B1+B2+B3) - A2(B1+B2-B3) - A3(B1-B2) = 3/8 - S.
+
+The Bob anticommutators cancel, which is the whole trick. The three brackets
+are Hermitian, so the right side is a sum of squares and ⟨S⟩ ≤ 3/8.
+
+This is the first level of the Navascués-Pironio-Acín hierarchy, and 3/8 is
+the best that polynomials of degree 1 can do (the level-1 optimum is 0.375
+numerically). It is a warm-up, a long way from 0.2509.
+
+## 4. Small: ⟨S⟩ ≤ 503/2000 = 0.2515
+
+Polynomials built from 1, a_i, b_j, a_i b_j (the "1+AB" level, 16 monomials).
+T is invariant under the order-8 group generated by
+
+    σ: a3 → -a3, b1 ↔ b2      ρ: b3 → -b3, a1 ↔ a2      π: a_i → -b_i, b_i → -a_i
+
+so the Gram matrix can be taken invariant and splits into four small blocks.
+With
+
+    4 (503/2000 - S) = Σ_blocks (1/den) Σ_ij N_ij p_i* p_j
+
+the blocks are (upper triangles; the last block is used twice, once per basis):
+
+    Block 1, den 3200000
+      p: 1 | a1+a2-b1-b2 | a1b1+a1b2+a2b1+a2b2 | a1b3-a2b3+a3b1-a3b2
+      N: 3863192   323812  -718880  -876256
+                   882253  -251346   235384
+                            176480    94048
+                                     310303
+      leading minors: 3863192, 3303458520232, 17402512770208, 142334746140512
+
+    Block 2, den 3200000
+      p: a1+a2+b1+b2 | a1b3-a2b3-a3b1+a3b2
+      N: 1133  -18696
+                310303
+      leading minors: 1133, 2032883
+
+    Block 3, den 800000
+      p: a1b1-a1b2-a2b1+a2b2 | a3b3
+      N: 1  0
+            6
+      leading minors: 1, 6
+
+    Block 4, den 1600000, used with both bases
+      p : a1-a2  | b3  | a1b1+a1b2-a2b1-a2b2 | a1b3+a2b3
+      p': -b1+b2 | -a3 | a1b1-a1b2+a2b1-a2b2 | a3b1+a3b2
+      N: 357991  -361872  -125673  -133944
+                  365804   127040   135402
+                            44121    47024
+                                     50125
+      leading minors: 357991, 3195380, 3387944, 17941968
+
+All leading principal minors are positive, so each N is positive definite
+(Sylvester). Expanding the right side produces 83 distinct words; 13 survive
+with the coefficients of 4(503/2000 - S) and the other 70 cancel. That
+expansion is long by hand and takes `check.py` a few milliseconds.
+
+Two remarks. T = -(a1+a2-b1-b2) + (a1b1+a1b2+a2b1+a2b2) + (a1b3-a2b3+a3b1-a3b2)
+is a combination of the block-1 polynomials. Block 3 carries nothing but the
+slack that makes everything strictly positive.
+
+The numerical optimum of this relaxation is 0.2514709, so 0.2515 is within
+3e-5 of what any certificate of this shape can prove.
+
+## 5. Larger certificates
+
+Same statement (*), larger polynomial sets: all words of degree ≤ k.
+
+| level k | monomials | blocks after symmetry | proven β | relaxation optimum (float) |
+|---|---|---|---|---|
+| 2 | 28 | 5, 3, 4, 2, 7 | 12547/50000 = 0.25094 | 0.2509397216 |
+| 3 | 88 | 11, 9, 13, 11, 22 | 2508755621/10^10 = 0.2508755621 | 0.2508755620 |
+| 4 | 244 | 31, 26, 35, 30, 61 | 2508753847/10^10 = 0.2508753847 | 0.2508753845 |
+
+The last column is floating point and is context, not proof: it is the value
+my solvers converge to from both sides, and it says how much of each gap is the
+relaxation's and how much is my rounding. The level-3 certificate is within
+1e-10 of the best degree-3 polynomials can do, the level-4 one within 2e-10 of
+the best degree-4 polynomials can do, according to those estimates.
+
+One negative result, also floating point only: words with at most two letters
+per party (100 monomials, a subset of level 4 that adds the a a b b words to
+levels 1 and 2) give 0.2508755393. That is barely below level 3, so the gain at
+level 4 comes from the words with three letters on one side.
+
+## 6. Checking
+
+    python3 check.py certs/level4_sym.json      # any certificate; exit status 0 iff verified
+    python3 projectors.py                        # independent level-4 verification
+    python3 test_all.py
+    python3 test_all.py --fast
+
+Python 3.12 or later, standard library only (it uses `math.sumprod`). Tested
+with 3.14.
+
+`check.py` (310 lines) does, in exact integer and rational arithmetic:
+
+1. rebuilds S in the a, b variables from the coefficients in section 1;
+2. expands the right side of (*) with the reduction rules (R) and compares it
+   with 4(β - S) coefficient by coefficient;
+3. proves each N positive semidefinite, by independent methods:
+   - **bareiss**: fraction-free elimination, whose pivots are the leading
+     principal minors; all must be positive;
+   - **gershgorin**: a floating-point Cholesky factor is rounded to a rational
+     matrix R, then N/den - R R^T is computed exactly and shown to be
+     diagonally dominant with non-negative diagonal. The floats are only a
+     guess for R; acceptance is exact, and no division is involved;
+   - **ldl**: exact rational N = L D L^T with D > 0, with the product
+     multiplied back out and compared with N (only for n ≤ 40, it is slow).
+
+Timings here: `level4_sym.json` 0.9 s with every applicable method; `level4.json`
+(one 244x244 matrix) 75 s, almost all of it Bareiss, or 0.6 s with
+`--psd gershgorin`.
+
+Certificate files are JSON: `beta` as a string "p/q", and `blocks`, each with
+`den`, `gram` (upper-triangular rows of integers) and either `basis` or
+`bases` (two bases sharing one Gram matrix). A basis element is a monomial
+`[[alice letters], [bob letters]]` or `{"poly": [[coefficient, [alice], [bob]], ...]}`.
+Letters are 1, 2, 3.
+
+`test_all.py` (67 checks, all passing) confirms that every certificate is
+accepted, and that the checker rejects: a Gram entry changed by 1; β lowered by
+1e-12; and β lowered to 1/4 with the identity deliberately kept intact, which
+must then fail in each PSD method separately. It also evaluates both sides of
+(*) as matrices on random finite-dimensional projectors, starting from the
+projector form of S (floating point; a test of the conventions and of the word
+arithmetic, not part of the proof; residuals are about 1e-15), confirms the
+classical maximum of S is 0 by enumeration and that a two-qubit strategy gives
+exactly 1/4.
+
+## 7. What is and is not established
+
+Proven: the bounds in the tables, for all commuting-operator strategies with
+projective measurements, in any dimension.
+
+Not proven here:
+- any optimum at a particular finite dimension;
+- the "relaxation optimum" column in section 5 and the 100-monomial figure;
+- that level 4 is tight. The hierarchy only converges in the limit, and nothing
+  here shows that the true maximum equals the level-4 value;
+- that these certificates are the smallest possible. They are whatever the
+  solver returned, symmetrised and rounded.
+
+Things I would flag to a referee:
+- The certificates are near-singular by nature (an optimal Gram matrix has a
+  kernel). Positivity holds by a margin of about (β - optimum)/n, around 1e-12
+  at levels 3 and 4. That is harmless in exact arithmetic and is the reason no
+  floating-point estimate is used to establish positivity.
+- Sylvester's criterion and the Bareiss identity are classical but are used as
+  black boxes by the `bareiss` method. The `gershgorin` and `ldl` methods do
+  not rely on them, and all methods agree on every certificate.
+- The trusted base is `check.py`, Python's integers and `fractions`, and JSON
+  parsing of integers. Nothing else needs to be believed.
+- [projectors.py](projectors.py) independently checks the symmetry-reduced level-4 certificate. It substitutes 2P−I for every reflection first, groups letters by party without changing their within-party order, and collapses identical adjacent projectors via P²=P. It then compares against the original yes/no score. It checks positivity by eliminating the last variable repeatedly with exact rational Schur complements. It rejected both a modified bound and a compensating Gram edit that preserved the identity but violated positivity.
+
+## 8. How the certificates were found (not part of the proof)
+
+`ipm.py` (pure Python) and `solver/npa.rs` (Rust, std only) are the same
+primal-dual interior-point method for
+
+    minimise tr X  subject to  X ⪰ 0  and  (*) with N/den = X and 4β + 4 = tr X.
+
+The constraints say "the entries of X whose word p_i* p_j reduces to w sum to
+the coefficient of w", and each entry belongs to exactly one word. So
+`gen_cert.py` rounds X to integers over den, repairs each word's sum
+independently and exactly, and puts the leftover on the diagonal. Adding a
+multiple of the identity to X raises β by (n/4) times that multiple, which is
+the price of making N strictly positive. `sym.py` sums that integer matrix over
+the symmetry group and changes to a symmetry-adapted basis (for the small
+certificate of section 4 it averages before rounding instead, which needs
+smaller integers).
+
+    python3 ipm.py 1+AB raw/l1+AB.json 1e-12 100          # 0.1 s
+    python3 ipm.py 2 raw/l2.json 1e-12 100                # 1 s
+    python3 ipm.py 3 raw/l3.json 1e-12 100                # 2 minutes
+    rustc -O -C target-cpu=native solver/npa.rs -o solver/npa
+    solver/npa 4 raw/rs_l4.json 1e-12 100 8
+
+    python3 sym.py raw/l1+AB.json certs/level1AB_sym.json --den 200000 --beta 503/2000 --repair uniform
+    python3 sym.py raw/l2.json    certs/level2_sym.json   --den 100000000 --beta 12547/50000
+    python3 sym.py raw/l3.json    certs/level3_sym.json   --den 1000000000000000 --beta 2508755621/10000000000
+    python3 sym.py raw/rs_l4.json certs/level4_sym.json   --den 10000000000000000 --beta 2508753847/10000000000 --name "level 4, symmetry-reduced"
+    python3 gen_cert.py raw/rs_l4.json certs/level4.json  --den 10000000000000000 --digits 10
+
+The unreduced files come from `gen_cert.py` with the same `--den` and `--beta`
+(`level1AB.json` used `--den 1000000`). The two solvers agree with each other at
+levels 1+AB, 2 and 3 to about 1e-10. The level-4 run had stopped improving by
+iteration 57, so 60 iterations would do. Solver outputs are in `raw/`; the
+level-4 certificates regenerate byte for byte from `raw/rs_l4.json`.
+
+## 9. Where to go from here
+
+- A remaining question is whether fewer than 105 local dimensions suffice for the
+  one-millionth target. The specific d = 104 witness misses it.
+- Tightening this bound further is possible but buys little. The level-4
+  certificate sits 2e-10 above its relaxation's value, limited by the
+  double-precision solver (constraint residuals around 4e-11). Extended
+  precision in the last iterations would recover most of that.
+- Level 5 has 628 monomials (blocks up to 157 after symmetry). Whether it
+  lowers the value below level 4 at all is not known to me; levels 3 to 4 moved
+  it by 1.8e-7.
+- A certificate a person can check on paper and that beats 3/8 by a wide margin
+  is still missing. The 26-integer one in section 4 is the smallest I have, and
+  its numbers are not pretty. Coarser integers cost a lot: denominators near
+  1000 only reach about 0.256.
