@@ -19,6 +19,7 @@ script reports
 Lanczos Ritz values approach the top eigenvalue from below, so agreement with the
 witness score is strong evidence, not a proof.  Standard library only, double precision.
 """
+import argparse
 import json
 import math
 import random
@@ -125,11 +126,12 @@ def top_tridiag(diag, off):
 
 
 def main(argv):
-    args = [a for a in argv if not a.startswith("--")]
-    opts = dict(zip(argv, argv[1:]))
-    path = args[0] if args and not argv[0].startswith("--") else "witness.json"
-    steps = int(opts.get("--steps", 600))
-    seed = int(opts.get("--seed", 1))
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("witness", nargs="?", default="witness.json")
+    ap.add_argument("--steps", type=int, default=600)
+    ap.add_argument("--seed", type=int, default=1)
+    args = ap.parse_args(argv)
+    path, steps, seed = args.witness, args.steps, args.seed
     d, state, A, B = load(path)
     Psi = [[state[i] if i == j else 0.0 for j in range(d)] for i in range(d)]
     nrm2 = dot(Psi, Psi)
