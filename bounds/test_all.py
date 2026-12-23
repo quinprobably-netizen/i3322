@@ -168,6 +168,18 @@ def random_projector(d, rank, rng):
     return [[sum(u[i] * u[j] for u in vecs) for j in range(d)] for i in range(d)]
 
 
+def bell_matrix(A, B):
+    """S as a matrix, from the projector form in the task statement."""
+    d = len(A[0])
+    S = [[0.0] * d for _ in range(d)]
+    for i in range(3):
+        S = mat_add(S, A[i], check.LIN_A[i])
+        S = mat_add(S, B[i], check.LIN_B[i])
+        for j in range(3):
+            S = mat_add(S, mat_mul(A[i], B[j]), check.C[i][j])
+    return S
+
+
 def test_representations(certs, fast):
     rng = random.Random(2026)
     for name, cert in certs.items():
@@ -180,13 +192,7 @@ def test_representations(certs, fast):
         PB = [random_projector(dB, rng.randint(1, dB - 1), rng) for _ in range(3)]
         A = [kron(P, eye(dB)) for P in PA]
         B = [kron(eye(dA), P) for P in PB]
-        # S from the projector form in the task statement
-        S = [[0.0] * d for _ in range(d)]
-        for i in range(3):
-            S = mat_add(S, A[i], check.LIN_A[i])
-            S = mat_add(S, B[i], check.LIN_B[i])
-            for j in range(3):
-                S = mat_add(S, mat_mul(A[i], B[j]), check.C[i][j])
+        S = bell_matrix(A, B)
         beta = float(Fraction(cert["beta"]))
         lhs = mat_add([[4 * beta * v for v in row] for row in eye(d)], S, -4.0)
         a = [mat_add([[2 * v for v in row] for row in P], eye(d), -1.0) for P in A]
@@ -251,12 +257,7 @@ def test_bell_expression():
     I2 = eye(2)
     A = [kron(P, I2) for P in proj]
     B = [kron(I2, P) for P in proj]
-    S = [[0.0] * 4 for _ in range(4)]
-    for i in range(3):
-        S = mat_add(S, A[i], check.LIN_A[i])
-        S = mat_add(S, B[i], check.LIN_B[i])
-        for j in range(3):
-            S = mat_add(S, mat_mul(A[i], B[j]), check.C[i][j])
+    S = bell_matrix(A, B)
     psi = [1 / math.sqrt(2), 0.0, 0.0, 1 / math.sqrt(2)]
     val = math.sumprod(psi, [math.sumprod(r, psi) for r in S])
     record("two-qubit strategy reaches S = 1/4", abs(val - 0.25) < 1e-12, f"value = {val:.15f}")
