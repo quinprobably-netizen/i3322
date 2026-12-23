@@ -272,17 +272,18 @@ smaller integers).
     rustc -O -C target-cpu=native solver/npa.rs -o solver/npa
     solver/npa 4 raw/rs_l4.json 1e-12 100 8
 
-    python3 sym.py raw/l1+AB.json certs/level1AB_sym.json --den 200000 --beta 503/2000 --repair uniform
-    python3 sym.py raw/l2.json    certs/level2_sym.json   --den 100000000 --beta 12547/50000
-    python3 sym.py raw/l3.json    certs/level3_sym.json   --den 1000000000000000 --beta 2508755621/10000000000
+    python3 sym.py raw/l1+AB.json certs/level1AB_sym.json --den 200000 --beta 503/2000 --repair uniform --name "1+AB, symmetry-reduced"
+    python3 sym.py raw/l2.json    certs/level2_sym.json   --den 100000000 --beta 12547/50000 --name "level 2, symmetry-reduced"
+    python3 sym.py raw/l3.json    certs/level3_sym.json   --den 1000000000000000 --beta 2508755621/10000000000 --name "level 3, symmetry-reduced"
     python3 sym.py raw/rs_l4.json certs/level4_sym.json   --den 10000000000000000 --beta 2508753847/10000000000 --name "level 4, symmetry-reduced"
-    python3 gen_cert.py raw/rs_l4.json certs/level4.json  --den 10000000000000000 --digits 10
+    python3 gen_cert.py raw/rs_l4.json certs/level4.json  --den 10000000000000000 --digits 10 --name "level 4"
 
 The unreduced files come from `gen_cert.py` with the same `--den` and `--beta`
-(`level1AB.json` used `--den 1000000`). The two solvers agree with each other at
+(`level1AB.json` used `--den 1000000`) and `--name` "1+AB", "level 2" or
+"level 3". The two solvers agree with each other at
 levels 1+AB, 2 and 3 to about 1e-10. The level-4 run had stopped improving by
 iteration 57, so 60 iterations would do. Solver outputs are in `raw/`; the
-level-4 certificates regenerate byte for byte from `raw/rs_l4.json`.
+certificates these commands write regenerate byte for byte from `raw/`.
 
 ## 9. Where to go from here
 
