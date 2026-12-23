@@ -23,8 +23,28 @@ from fractions import Fraction
 import check
 
 
+def monomials(raw):
+    """The solver's letters 0,1,2 are check.py's 1,2,3."""
+    return [(tuple(c + 1 for c in a), tuple(c + 1 for c in b)) for a, b in raw["monomials"]]
+
+
+def equations(mons, beta):
+    """(*) as equations: the coefficients of 4(beta - S), and for each word other
+    than 1 (up to adjoint) the off-diagonal entries i < j that produce it."""
+    S = check.bell_in_observables()
+    tgt = {w: -4 * c for w, c in S.items()}
+    tgt[check.ONE] = tgt.get(check.ONE, 0) + 4 * beta
+    classes = {}
+    for i in range(len(mons)):
+        ai = check.adj(mons[i])
+        for j in range(i + 1, len(mons)):
+            w = check.mul(ai, mons[j])
+            classes.setdefault(min(w, check.adj(w)), []).append((i, j))
+    return tgt, classes
+
+
 def build(raw, den, beta):
-    mons = [(tuple(c + 1 for c in a), tuple(c + 1 for c in b)) for a, b in raw["monomials"]]
+    mons = monomials(raw)
     n = len(mons)
     X = raw["X"]
     N = [[0] * n for _ in range(n)]
@@ -32,17 +52,7 @@ def build(raw, den, beta):
         for j in range(i, n):
             v = (Fraction(X[i][j]) + Fraction(X[j][i])) / 2 * den
             N[i][j] = N[j][i] = int(round(v))
-    S = check.bell_in_observables()
-    tgt = {w: -4 * c for w, c in S.items()}
-    tgt[check.ONE] = tgt.get(check.ONE, 0) + 4 * beta
-    # off-diagonal classes
-    classes = {}
-    for i in range(n):
-        ai = check.adj(mons[i])
-        for j in range(i + 1, n):
-            w = check.mul(ai, mons[j])
-            wa = check.adj(w)
-            classes.setdefault(min(w, wa), []).append((i, j))
+    tgt, classes = equations(mons, beta)
     for key, pairs in classes.items():
         selfadj = key == check.adj(key)
         t = Fraction(tgt.get(key, 0)) * den

@@ -94,10 +94,11 @@ def adapted_basis(mons, G):
         return v
 
     def primitive(v):
-        d = reduce(gcd, (abs(x) for x in v if x), 0)
-        v = [x // d for x in v]
-        first = next(x for x in v if x)
-        return tuple(x if first > 0 else -x for x in v)
+        """v over the gcd of its entries, first nonzero made positive; and that divisor."""
+        d = gcd(*v)
+        if next(x for x in v if x) < 0:
+            d = -d
+        return tuple(x // d for x in v), d
 
     out = []
     for s in (1, -1):
@@ -106,7 +107,7 @@ def adapted_basis(mons, G):
             for i in range(n):
                 v = project(i, lambda g: (s ** g[2][0]) * (p ** g[2][1]))
                 if any(v):
-                    pv = primitive(v)
+                    pv, _ = primitive(v)
                     if pv not in seen:
                         seen.add(pv)
                         basis.append(pv)
@@ -115,15 +116,12 @@ def adapted_basis(mons, G):
     for i in range(n):
         v = project(i, lambda g: g[3][0][0])
         if any(v):
-            d = reduce(gcd, (abs(x) for x in v if x), 0)
-            first = next(x for x in v if x)
-            sg = 1 if first > 0 else -1
-            pv = tuple(sg * x // d for x in v)
+            pv, d = primitive(v)
             if pv not in seen:
                 seen.add(pv)
                 basis.append(pv)
                 w = project(i, lambda g: g[3][1][0])
-                partner.append(tuple(sg * x // d for x in w))
+                partner.append(tuple(x // d for x in w))
     out.append(("E", basis, partner))
     return out
 
@@ -151,7 +149,7 @@ def invariant_gram_uniform(raw, den, beta):
     group, round, and shift every class uniformly by its (rational) residual.  Less
     rounding noise, so smaller den works, but the entries pick up the class sizes as
     denominators.  Used for the small 1+AB certificate.  Returns rationals over den."""
-    mons = [(tuple(c + 1 for c in a), tuple(c + 1 for c in b)) for a, b in raw["monomials"]]
+    mons = gen_cert.monomials(raw)
     n = len(mons)
     G = group(mons)
     X = [[(Fraction(raw["X"][i][j]) + Fraction(raw["X"][j][i])) / 2 for j in range(n)] for i in range(n)]
@@ -160,15 +158,7 @@ def invariant_gram_uniform(raw, den, beta):
         for j in range(i, n):
             v = sum(g[1][i] * g[1][j] * X[g[0][i]][g[0][j]] for g in G) / 8
             N[i][j] = N[j][i] = Fraction(round(v * den))
-    S = check.bell_in_observables()
-    tgt = {w: -4 * c for w, c in S.items()}
-    tgt[check.ONE] = tgt.get(check.ONE, 0) + 4 * beta
-    classes = {}
-    for i in range(n):
-        ai = check.adj(mons[i])
-        for j in range(i + 1, n):
-            w = check.mul(ai, mons[j])
-            classes.setdefault(min(w, check.adj(w)), []).append((i, j))
+    tgt, classes = gen_cert.equations(mons, beta)
     for key, pairs in classes.items():
         t = Fraction(tgt.get(key, 0)) * den
         if key == check.adj(key):
